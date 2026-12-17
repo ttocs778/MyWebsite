@@ -141,7 +141,7 @@ OutBlue = FMath::Clamp( CaptureProgress[i], 0.f, CaptureGoal) / CaptureGoal;
 
 For the final version I worked on making the objective easy to read at a glance. Each capture zone glows red or blue depending on who owns it, so you can tell from across the map. 
 
-<Wide xl caption="Point C owned by red. The dome and the C icon both switch to the owner's color.">
+<Wide caption="Point C owned by red. The dome and the C icon both switch to the owner's color.">
   ![Capture point C glowing red under a dome, with the C icon ringed in red](./point-red.jpg)
 </Wide>
 
@@ -362,7 +362,7 @@ I do love GAS, pretty flexible and useful.
 
 ### Behavior tree AI
 
-<Wide xl caption="The enemy's behavior tree. No player in sight: wait, pick the next patrol point, walk there. Player spotted: Dash at them if they're over 5 meters away, otherwise just walk up.">
+<Wide caption="The enemy's behavior tree. No player in sight: wait, pick the next patrol point, walk there. Player spotted: Dash at them if they're over 5 meters away, otherwise just walk up.">
   ![Behavior tree: FindPlayer service on the root selector, a chase branch that dashes or moves to the player depending on distance, and a patrol branch](./behavior-tree.png)
 </Wide>
 
@@ -379,6 +379,6 @@ const float ThreatAngles[]    = {0.52f, 0.70f, 0.87f, 1.22f, 1.57f}; // half-ang
 const float ThreatDistances[] = {100.f, 250.f, 500.f, 2000.f, 4000.f};
 ```
 
-<Wide xl caption="The little star up top is your threat level. Crouch in the grey stealth zones and it drops, so a patrol has to almost walk into you before it notices.">
+<Wide caption="The little star up top is your threat level. Crouch in the grey stealth zones and it drops, so a patrol has to almost walk into you before it notices.">
   <Video src={stealthClip} wide />
 </Wide>
