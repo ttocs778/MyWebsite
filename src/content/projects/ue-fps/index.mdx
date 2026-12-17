@@ -234,7 +234,7 @@ for (const TSharedRef<const FLobby>& Lobby : FindResults.Lobbies)
 
 Putting the map on the lobby means there's no separate "game mode" field to keep in sync. The map already decides the mode.
 
-<Wide xl caption="Two packaged builds: log in with Epic, authorize the app, host on one machine and join from the other.">
+<Wide caption="Two packaged builds: log in with Epic, authorize the app, host on one machine and join from the other.">
   <Video src={eosClip} wide />
 </Wide>
 
@@ -296,7 +296,7 @@ void AShooterPlayerState::SendChatMessage_Implementation(EShooterTeam PlayerTeam
 The filtering happens on the server on purpose. Enemies never receive your team messages at all, so there's nothing on their machine to dig out.
 
 Kill streaks live on the PlayerState too. At 3, 5, 7 and 9 kills everyone gets a colored announcement ("X is UNSTOPPABLE!"), a little stupid, through a Multicast on the GameState, plus a sound.
-<Wide xl caption="Shut up dude xD">
+<Wide caption="Shut up dude xD">
   <Video src={chatClip} wide />
 </Wide>
 
@@ -322,7 +322,7 @@ The special cases are there because parallel vectors have no cross product to ro
 
 Each tag's transform and class go into a save game, saved async every 5 seconds so it never stalls the game. Next match, they're all spawned back.
 
-<Wide xl caption="GGs. Save to next game">
+<Wide caption="GGs. Save to next game">
   <Video src={graffitiClip} wide />
 </Wide>
 
