@@ -55,17 +55,17 @@ I baked the sculpt onto the low-poly mesh and textured the head, nose, ears and 
 
 My first tries were pretty bad. The fur looked like carved wood and the face looked like canvas, so I redid both.
 
-<Wide caption="The first fur height pass (left) and the final texture set (right)">
+<Figure caption="The first fur height pass (left) and the final texture set (right)">
   ![Substance Painter viewport, first pass with strong carved fur and the final textured plush](./texture-iteration.jpg)
-</Wide>
+</Figure>
 
 ### Fur with XGen
 
 The hair and beard are XGen grooms in Maya. My first tries were way too long, then too dark, and then the clumps got so big it looked like a durian lol. The real fur is short and lies flat, so I combed it down and used the cut tool to trim off a lot of random long hairs.
 
-<Wide caption="Fur iterations: too long, durian clumps, combed flat">
+<Figure caption="Fur iterations: too long, durian clumps, combed flat">
   ![Three renders of the plush with different XGen fur settings](./fur-iteration.jpg)
-</Wide>
+</Figure>
 
 <Wide caption="First milestone">
   <Video src={turntable} wide controls />
@@ -87,9 +87,9 @@ After skinning, the body creased badly around the shoulders whenever the arms mo
 
 The face on the real toy is printed, not sculpted, so I didn't add facial joints. Instead, an Expression attribute on head_ctrl switches between six face textures: neutral, blink, happy, surprised, focus and shock. The keys are stepped, so two faces never blend into each other.
 
-<Wide caption="The six expressions">
+<Figure tall caption="The six expressions">
   ![Six close-ups of the plush's face in Maya: neutral, blink, happy, surprised, focus and shock](./expressions.jpg)
-</Wide>
+</Figure>
 
 <Figure caption="The Expression attribute on head_ctrl">
   ![Maya Channel Box for head_ctrl with Head Squash, Head Bend and Expression set to neutral](./head-ctrl.png)
