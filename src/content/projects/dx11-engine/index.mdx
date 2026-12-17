@@ -44,7 +44,7 @@ void Game::Update(float deltaTime)
 }
 ```
 
-<Wide xl caption="One frame: Update hands 10 AnimationJobs to 4 worker threads, waits for them, then renders.">
+<Wide caption="One frame: Update hands 10 AnimationJobs to 4 worker threads, waits for them, then renders.">
   ![Perfetto timeline of one frame: the main thread runs Update, WaitForJobs and RenderFrame, while four worker threads each run two or three AnimationJobs in parallel](./job-trace.png)
 </Wide>
 

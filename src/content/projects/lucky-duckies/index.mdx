@@ -245,7 +245,7 @@ void ALDPlayerState::OnRep_CurrentDialogNode()
 
 **3. Rebuild it locally.** The other side doesn't restart the conversation. `ProcessNodeSimulated()` just runs the synced node, so the subtitle, animation, sound and even the End node's quest all play there from the same data. **We sync the state, not the playback timeline**, which is clearer and more stable than syncing the performance. In local split-screen there's no network, so the subtitle just goes to both screens.
 
-<Wide xl caption="A split-screen conversation with Grandma. The subtitle shows on both halves, and the quest tracker is at the top">
+<Wide caption="A split-screen conversation with Grandma. The subtitle shows on both halves, and the quest tracker is at the top">
   <Video src={questTalk} wide />
 </Wide>
 
@@ -293,7 +293,7 @@ Three spheres around the NPC handle showing the bubble, getting close enough to 
 
 After dialogue built, our designer wanted the game to be more “suggestive” and clear, since some playtesters said they didn't know what the point of certain tasks was. That's where the quest system came in. On screen it's just one line at the top that tells you your current goal.
 
-<Wide xl caption="In game: the quest at the top changes from “Lead Grandma Daphne…” to “Spray Dylan’s Boat” and back, then the “Duckies to Collect” panel drops in and pushes it down">
+<Wide caption="In game: the quest at the top changes from “Lead Grandma Daphne…” to “Spray Dylan’s Boat” and back, then the “Duckies to Collect” panel drops in and pushes it down">
   <Video src={questMoveShow} wide />
 </Wide>
 
@@ -416,7 +416,7 @@ Slot->SetPosition(FMath::Lerp(Entry.Start, Entry.End, FMath::InterpEaseOut(0.f, 
 
 The box also swaps its arrow and confirm icons between keyboard and controller, depending on what each player is holding.
 
-<Wide xl caption="Character select at 1.5x: the boxes move between Dustin and Darlene, and stack when they end up in the same column">
+<Wide caption="Character select at 1.5x: the boxes move between Dustin and Darlene, and stack when they end up in the same column">
   <Video src={charSelect} wide />
 </Wide>
 
@@ -492,7 +492,7 @@ void UWidget_DozerHealthBar::OnHealthUpdated(float CurrentHealth, float MaxHealt
 }
 ```
 
-<Wide xl caption="A Dozer fight in split-screen, with his health bar and name across the top">
+<Wide caption="A Dozer fight in split-screen, with his health bar and name across the top">
   <Video src={dozerHealth} wide />
 </Wide>
 
@@ -513,7 +513,7 @@ void UWidget_BoatProgress::UpdateKnobByFill(float P)
 
 It got cut right at the end, which happens. RIP boat bar.
 
-<Wide xl caption="The boat level in the editor, before the bar was cut. The progress bar is at the top of each half">
+<Wide caption="The boat level in the editor, before the bar was cut. The progress bar is at the top of each half">
   <Video src={boatProgress} wide />
 </Wide>
 
