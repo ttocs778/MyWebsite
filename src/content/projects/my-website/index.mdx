@@ -150,7 +150,7 @@ Not every cover works as a banner though. The Lucky Duckies key art is tall, so 
 
 ### Videos on the cards
 
-A cover image is fine, but a few seconds of gameplay says more. So a card can set `cardVideo`, a small muted loop (640x360, about 1 MB) that plays instead of the image. The image becomes its poster, so nothing looks empty while it loads. With ten cards on one page, I didn't want them all playing at once, so each one only plays while it's on screen:
+A cover image is fine, but a few seconds of gameplay says more. So a card can set `cardVideo`, a small muted loop (640x360, about 1 MB) that plays instead of the image. The image becomes its poster, so nothing looks empty while it loads. With a dozen cards on one page, I didn't want them all playing at once, so each one only plays while it's on screen:
 
 ```js title="src/pages/portfolio.astro"
 new IntersectionObserver((entries) => {
@@ -160,7 +160,7 @@ new IntersectionObserver((entries) => {
 }, { threshold: 0.3 });
 ```
 
-If you have reduced motion turned on, they don't play at all. This page's card is one too: it's the cover up there, slowly panning.
+If you have reduced motion turned on, they don't play at all. This page's card is one too: it's a recording of the home page.
 
 <Wide caption="Cards with video loops on the Portfolio page">
   ![Portfolio cards for Slash Bash and Classic Game Remakes showing gameplay frames instead of cover images](./card-videos.jpg)
@@ -186,6 +186,13 @@ The YouTube one is just an iframe, but a few details matter. It uses `youtube-no
 <Wide caption="The Spell Showdown rules video, embedded in the page">
   ![A YouTube player embedded in a project page with a caption under it](./youtube-embed.jpg)
 </Wide>
+
+Then a friend sent me screenshots where every clip was just a black box. It looked like Safari, which can refuse to autoplay (in Low Power Mode, for example) and doesn't draw the first frame until the video plays. Now `#t=0.001` at the end of the URL makes it show the first frame, and if `play()` gets refused, the normal player controls show up:
+
+```js title="src/components/mdx/Video.astro"
+// src is `${src}#t=0.001`
+video.play().catch(() => { video.controls = true; });
+```
 
 ### Buttons and credits
 
