@@ -104,6 +104,20 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 			)}
 		</div>
 
+		<script is:inline>
+			// Footer "Top": scroll up without adding a history entry (bound once; pages swap on /notes)
+			if (!window.__topLinkInit) {
+				window.__topLinkInit = true;
+				document.addEventListener('click', function (e) {
+					if (!e.target.closest || !e.target.closest('.footer-back')) return;
+					if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+					e.preventDefault();
+					if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+					window.scrollTo(0, 0);
+				}, true);
+			}
+		</script>
+
 		<!-- Image zoom lightbox (desktop only); use data-no-zoom on img to exclude -->
 		<dialog id="img-zoom-dialog" aria-label="Zoomed image" class="img-zoom-dialog">
 			<div class="img-zoom-dialog-wrap">
@@ -194,6 +208,13 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 
 	body {
 		overflow-y: auto;
+	}
+
+	/* Links to a heading and the footer's Top scroll there instead of jumping */
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+		}
 	}
 
 	.page {

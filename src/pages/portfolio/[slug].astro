@@ -9,6 +9,7 @@ import Games from '../../components/mdx/Games.astro';
 import Video from '../../components/mdx/Video.astro';
 import Placeholder from '../../components/mdx/Placeholder.astro';
 import ProjectLinks from '../../components/ProjectLinks.astro';
+import ProjectToc from '../../components/ProjectToc.astro';
 import '@fontsource/cormorant-garamond/latin-500-italic.css';
 
 export async function getStaticPaths() {
@@ -17,7 +18,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const { title, description, image, bannerPosition, bannerBlur = true, links, team, teamLabel = 'Made with' } = entry.data;
 // Per-project crop of the banner image (CSS object-position), e.g. 'center 20%'
 const bannerStyle = bannerPosition ? `object-position: ${bannerPosition}` : undefined;
@@ -71,7 +72,20 @@ const bannerStyle = bannerPosition ? `object-position: ${bannerPosition}` : unde
 					<span class="credits-names">{team.join(" · ")}</span>
 				</p>
 			)}
+			<ProjectToc title={title} headings={headings} />
 			<Content components={{ Wide, Figure, YouTube, Games, Video, Placeholder }} />
+			<script is:inline>
+				// Lazy images are 0px tall until they load, which pushed the text down and made
+				// jumps to a heading land in the wrong place. Give each one its final size up front:
+				// the same min(column, natural width, max-height) the browser ends up with.
+				document.querySelectorAll('.project-content img[width][height]').forEach(function (img) {
+					if (img.clientHeight || img.complete) return;
+					var maxHeight = parseFloat(getComputedStyle(img).maxHeight);
+					var width = Number(img.getAttribute('width'));
+					if (maxHeight) width = Math.min(width, maxHeight * width / img.getAttribute('height'));
+					img.style.width = 'min(100%, ' + width + 'px)';
+				});
+			</script>
 		</div>
 	</article>
 
@@ -89,6 +103,7 @@ const bannerStyle = bannerPosition ? `object-position: ${bannerPosition}` : unde
 		}
 
 		.project-content {
+			position: relative; /* anchors ProjectToc's sidebar */
 			min-width: 0;
 		}
 
@@ -261,6 +276,11 @@ const bannerStyle = bannerPosition ? `object-position: ${bannerPosition}` : unde
 			font-size: 1.1rem;
 			line-height: 1.75;
 			color: rgba(255, 255, 255, 0.85);
+		}
+
+		.project-content :global(:is(h2, h3)) {
+			scroll-margin-top: 1.5rem;
+			outline: none; /* the table of contents focuses the heading it jumps to */
 		}
 
 		.project-content :global(h2) {

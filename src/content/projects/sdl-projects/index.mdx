@@ -280,7 +280,7 @@ else
 }
 ```
 
-### One function, four uses
+### The portal transform function
 
 The most important function in the whole game is `GetPortalOutVector`. You give it something in world space, a position or a direction, and it tells you where that ends up on the other side. First it moves the vector into the entry portal's local space with the inverse of its world transform. Then it spins it 180 degrees around the up axis. At last it goes back to world space with the exit portal's transform. w = 1 is for a point and w = 0 is for a direction, so directions don't get moved by the translation part (the usual homogeneous coordinates trick).
 

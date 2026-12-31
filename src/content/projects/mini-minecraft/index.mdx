@@ -29,11 +29,13 @@ While working on this, I googled and AI-ed a lot about how the real Minecraft do
   <Video src={overview} wide controls />
 </Wide>
 
-## Chunk meshes with only the visible faces
+## Chunk meshes
 
 The world is split into chunks, and each chunk is **16 × 256 × 16** blocks. The base code we started from drew every block as its own cube, including all the faces buried underground that nobody will ever see.
 
 I made every chunk build a single mesh that only has the visible faces.
+
+### Skipping hidden faces
 
 To build it, I go through every block and check its six neighbors. If the neighbor is solid, you can't see that face, so just skip it. I put the six directions in one table for convenience.
 
@@ -70,7 +72,11 @@ for (const BlockFace& face : FACES)   // six directions, one table
   ![Left, a solid column of stone and dirt with a hill on top. Right, only the thin surface of the hill and the bottom of the world, with nothing in between](./compare-faces.jpg)
 </Wide>
 
+### Chunk border bug
+
 The edge of a chunk is the tricky part, because the neighbor block lives in a different chunk. At first my bounds check let `x = 16` through. The blocks are stored in a 1D array, and `(16, y, z)` lands on `(0, y + 1, z)`. It reads the wrong block but never crashes, and I didn't notice it at first. I caught it by printing the face count of each chunk and comparing it to numbers I worked out by hand. A chunk that is only a flat floor should have **576** faces, and **544** once two of its sides touch other chunks.
+
+### Drawing a chunk
 
 After that the mesh goes to the GPU. All the vertex data of a chunk is in **one buffer**. Before drawing, I tell OpenGL how big a vertex is and where the position, normal and the rest start inside it. Then one draw call draws the whole mesh.
 
@@ -118,9 +124,11 @@ for (bool transparent : {false, true}) {   // solid first, then water and ice
 }
 ```
 
-## Moving the work off the main thread
+## Multithreading
 
 The world is generated in zones of 64 × 64 blocks, which is 16 chunks. The main thread did everything before, and the game froze for about **300 ms** every time you walked into a new zone.
+
+### Worker threads
 
 I moved the slow work to worker threads with Qt's `QThreadPool`. There are two kinds of workers. One fills a zone with blocks, and the other builds the mesh for one chunk. The main thread still creates the chunks and uploads the finished meshes, because OpenGL calls have to stay there.
 
@@ -151,6 +159,8 @@ void VBOWorker::run()
 }
 ```
 
+### Chunk states
+
 Each chunk has a state that says which step it's on. **Only the main thread reads or changes it**, and that way it doesn't need a lock.
 
 ```cpp title="chunk.h"
@@ -173,6 +183,8 @@ chunk->setState(ChunkState::MESHING);
 QThreadPool::globalInstance()->start(new VBOWorker(this, chunk, chunk->neighbors()));
 ```
 
+### Uploading to the GPU
+
 When a worker finishes, it puts the result in a shared list with a mutex. Every tick, the main thread swaps that list with an empty one and lets go of the lock right away. The upload to the GPU happens after that. It's slow, and if I did it while holding the lock, the workers would be stuck waiting.
 
 ```cpp title="terrain.cpp"
@@ -191,6 +203,8 @@ void Terrain::drainVBOData()
 }
 ```
 
+### Performance results
+
 I ran the same test on both versions in a debug build: fly in a straight line at 40 blocks per second for 15 seconds, which crosses about 10 zones.
 
 | | Single thread | Multithreaded |
@@ -208,6 +222,8 @@ The 16 ms average is just the 60 fps timer cap. The multithreaded version also d
 </Wide>
 
 ## Shadows
+
+### How shadow mapping works
 
 I used shadow mapping here cause it sounds cool, and it draws the world twice every frame. The first pass is from the sun's point of view. It has no colors and only saves the depth, which is how far each point is from the sun, into a 2048 × 2048 texture.
 
@@ -244,7 +260,11 @@ The result only multiplies the sunlight. The ambient light stays, and the shadow
   ![A sandy hill near sunset, evenly lit on the left, and with long shadows across it on the right](./compare-shadows.jpg)
 </Wide>
 
+### Blank shadow map bug
+
 In an early version the shadow map was completely blank, and the bug was pretty tricky. Thanks to Claude, I found out that the shadow shader only uses the vertex position, but the drawing code looked up every attribute with `m_attribs["name"]`. In C++, looking up a missing key in a map like that **adds it with the value 0**, and 0 was the slot for the position. The normals and UVs were getting bound over the position. I changed it to return -1 for a missing attribute and skip it.
+
+### Shadow acne
 
 Then I had shadow acne, which is when blocks cast ugly stripes on themselves. Have to say, it was pretty gross...
 
@@ -253,6 +273,8 @@ I fixed it by pushing the depth comparison back by a small bias.
 <Wide caption="Shadow acne with no bias (left), and after adding the bias (right)">
   ![Sand blocks covered in dark stripes on the left, and the same blocks clean on the right](./compare-acne.jpg)
 </Wide>
+
+### Soft edges and bias
 
 The shadows still had hard edges. I soften them by averaging a 5 × 5 area of samples.
 
@@ -279,6 +301,8 @@ for (int x = -PCF_RADIUS; x <= PCF_RADIUS; ++x) {
 }
 ```
 
+### Shimmering edges
+
 The last problem was that the shadow edges shimmered whenever you walked. The shadow map follows the player, and its pixel grid was sliding over the world a tiny bit every frame.
 
 <Figure caption="Before the fix: the shadow edges shimmer while I move">
@@ -302,6 +326,8 @@ When Luke added the day/night cycle, the sun started moving too, and the edges s
 ## Ambient occlusion
 
 Ambient occlusion is the soft darkening you see in corners where blocks meet. I used a simplified version that works well for blocks without checking how much of the surroundings is blocked in every direction: it only looks at the blocks right next to each corner.
+
+### Counting neighbors
 
 Each corner of a face touches three other cells in front of that face: two on the sides and one on the diagonal. To find them, I start at the cell in front of the face and move one step along the two directions of the face, toward that corner.
 
@@ -331,11 +357,15 @@ else
 }
 ```
 
+### Applying AO in the shader
+
 I store the number in the fourth component of the normal. It was always 0 before, and nothing else was using it. The GPU blends the four corners across the face, and that makes the soft gradient. In the shader, 0 keeps the full brightness and 3 goes down to 40%.
 
 ```glsl title="lambert.frag.glsl"
 float ao = mix(1.0, AO_DARKEST, fs_AO / AO_MAX_OCCLUSION);   // 1.0 down to 0.4
 ```
+
+### Choosing the triangle split
 
 A face is made of two triangles, and if only one corner is dark, the shading looks different depending on which diagonal splits it. I compare the two diagonals and split along the brighter one.
 
@@ -352,7 +382,7 @@ One thing is still off. A chunk doesn't know about its diagonal neighbors, and t
 
 I have to say, next to **shadow mapping**, **AO** was not that impressive. But the original Minecraft doesn't have shadow maps and it does have AO, and I did want to recreate it in a simpler way.
 
-## Distance Fog (Cave Optimized)
+## Distance fog
 
 The fog hides the edge of the world, and it has to be the same color as the sky when it gets there. It's the last step in the fragment shader. Each pixel measures its horizontal distance to the camera, and between the start and the end distance its color blends into the color of the sky behind it.
 
@@ -362,7 +392,11 @@ float fog = smoothstep(u_FogStart, u_FogEnd, fogDist);     // 0 = no fog, 1 = al
 out_Col = vec4(mix(color, skyFogColor, fog), alpha);
 ```
 
+### Fog distance
+
 At first we only drew 3 × 3 zones. The fog had to be solid by 64 blocks, and it looked way too thick. The threads were already generating 5 × 5 zones, and once I drew all of them I could push the fog out to **112 blocks**.
+
+### Cave fog color
 
 That looked good outside, but caves in the distance were fading to sky blue, and that looks weird for a dark hole. Now each face stores how much ground is above it, and covered faces fade to a dark cave color. I get that number when I build the mesh, from the highest solid block in each column. This is a simplified version of Minecraft's sky light. The real one also spreads sideways into caves, and mine only looks straight up.
 
@@ -371,6 +405,8 @@ That looked good outside, but caves in the distance were fading to sky blue, and
 int highest = heightMap[neighborPos.x + 1][neighborPos.z + 1];
 float cover = glm::clamp((highest - neighborPos.y) / COVER_FADE_DEPTH, 0.0f, 1.0f);
 ```
+
+### Fading out the cave color
 
 When I first tried it, there were dark blobs floating in the sky at the edge of the world. I fixed that by fading the cave color back out before the fog ends.
 

@@ -320,7 +320,7 @@ void ULDUIComponent::HandleAutoHideCollection()   // 5 s after the task is compl
   <Video src={questMoveAnim} />
 </Figure>
 
-### A stack of quests
+### The quest stack
 
 A quest is just a line of text waiting to be popped off in order, so I simply made them a **stack** on the `GameState`. The newest quest goes on top, and it gets popped once it's done. So a side task can interrupt the main goal, and once you finish it, the main goal shows up again on its own.
 
@@ -340,7 +340,7 @@ void ALDGameState::PopQuest()
 }
 ```
 
-### Who gives you a quest
+### Where quests come from
 
 Quests come from a few places. The dialogue End node can carry quest data, so a conversation can hand you a quest when it ends. A waypoint can push one when the players or Grandma reach it, and level triggers can push or clear one when you walk through them. Puzzles clear theirs when you solve them.
 
@@ -496,7 +496,7 @@ void UWidget_DozerHealthBar::OnHealthUpdated(float CurrentHealth, float MaxHealt
   <Video src={dozerHealth} wide />
 </Wide>
 
-### The boat bar that got cut
+### Boat progress bar (cut)
 
 I also made a progress bar for the boat level. The boat follows a spline, so its progress is just how far along the spline it is, divided by the spline's length. A little knob rides along the end of the fill, and it only travels the bar's width minus its own, so it never sticks out past either end:
 

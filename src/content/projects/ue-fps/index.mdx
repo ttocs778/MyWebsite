@@ -39,7 +39,7 @@ There's all/team chat, kill streak announcements, and graffiti you can spray on 
 
 ## Capture Point
 
-### Who does what
+### Class structure
 
 Before writing any code I split the mode into three classes, each with one job:
 
@@ -51,7 +51,7 @@ Before writing any code I split the mode into three classes, each with one job:
 
 The points and the GameMode only run on the server. The GameState is the one thing every client sees, so all the state the HUD needs lives there.
 
-### One float per point
+### Storing capture progress
 
 Each point's whole state is one float between -1 and 1. Negative leans red, positive leans blue, and the size is how far along it is.
 
@@ -61,7 +61,7 @@ Each point's whole state is one float between -1 and 1. Negative leans red, posi
 
 I went with this because a point can only lean one way at a time. With one signed number there's no "red progress" and "blue progress" to keep in sync, and the owner is just the sign.
 
-### Two states
+### Contesting and owned states
 
 A point is either still being fought over or already owned, and the rules are different for each. So each point is a tiny state machine, and `Tick` just picks which function to run:
 
@@ -84,7 +84,7 @@ void ACapturePoint::Tick(float DeltaSeconds)
 | Both teams | No change | No change |
 | Nobody | Falls back to 0 | Refills toward the owner |
 
-### Taking a point
+### Capture rules
 
 The part I like most is the first row, like if blue has some progress on a point and red walks in, red can't just start filling it. Red first drains blue's progress back to 0, and only then starts counting toward red.
 
@@ -107,7 +107,7 @@ float NewValue = FMath::Clamp(Value + Delta, -Goal, Goal);
 
 Draining (0.2/s) is twice as fast as capturing (0.1/s). A capture takes 10 seconds, so the other team has time to react and undo it fast. And since owned points refill, you have to actually stay on a point to take it.
 
-### Only living players count
+### Counting living players
 
 {/* ❓ Scott: confirm this is why you moved from overlap events to recounting every frame */}
 My first idea was to count players with overlap begin/end events, but it breaks when someone dies inside the circle, because they never "leave" it. So the point recounts every frame on the server, and skips anyone who's ragdolling, since in this template ragdoll means dead.
@@ -125,7 +125,7 @@ for (TActorIterator<AShooterCharacter> It(GetWorld()); It; ++It)
 
 With four players and three points, looping over every character every frame costs nothing, and it's always correct.
 
-### Score and UI
+### Scoring and HUD updates
 
 Score runs on a 1-second timer in the GameMode, and in each tick, every point a team owns adds 1 to its score, so scores stay whole numbers. At 200 the timer stops and the match ends.
 
@@ -137,7 +137,7 @@ OutBlue = FMath::Clamp( CaptureProgress[i], 0.f, CaptureGoal) / CaptureGoal;
 // then: RingMaterial->SetScalarParameterValue("Progress", Fill)
 ```
 
-### Making it readable
+### Zone and HUD visuals
 
 For the final version I worked on making the objective easy to read at a glance. Each capture zone glows red or blue depending on who owns it, so you can tell from across the map. 
 
@@ -198,7 +198,7 @@ void AShooterWeapon::SetBullets(int32 CBullets)
 }
 ```
 
-## Playing online with EOS
+## Online with EOS
 
 The packaged game runs on Epic Online Services. It all lives in a `GameInstanceSubsystem`, so it survives map travel.
 
@@ -238,7 +238,7 @@ Putting the map on the lobby means there's no separate "game mode" field to keep
   <Video src={eosClip} wide />
 </Wide>
 
-## Teams, spawns and ready-up
+## Teams and spawns
 
 New players join the team with fewer people (ties go to red). Spawn points are tagged Red, Blue or BackUp in the editor. I keep your team's spawns, drop any with an enemy within 10 meters, and fall back to BackUp if nothing's left:
 
@@ -300,7 +300,7 @@ Kill streaks live on the PlayerState too. At 3, 5, 7 and 9 kills everyone gets a
   <Video src={chatClip} wide />
 </Wide>
 
-## Graffiti that stays
+## Graffiti
 
 Pick a tag with 1–5 and press X to spray it on whatever you're looking at within 5 meters. The server does the line trace and spawns a decal there.
 
@@ -326,9 +326,9 @@ Each tag's transform and class go into a save game, saved async every 5 seconds 
   <Video src={graffitiClip} wide />
 </Wide>
 
-## Before the FPS: a top-down stealth game
+## Top-down stealth game
 
-I tried out other parts of UE with a small top-down stealth level on UE's Top Down template. The FPS mostly kept the same setup.
+Before the FPS, I tried out other parts of UE with a small top-down stealth level on UE's Top Down template. The FPS mostly kept the same setup.
 ### GAS: attributes and tags
 
 Health, max health, move speed and damage are GAS attributes. The attribute set turns that into health loss in one place:

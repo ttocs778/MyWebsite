@@ -1,0 +1,344 @@
+---
+// Table of contents for project pages, styled like the Notes sidebar.
+// Wide windows (80rem+): sits in the empty space left of the text and follows the scroll; the
+// text column itself doesn't move. Sections with sub-headings start open and can be folded.
+// Narrower: a collapsed "On this page" button above the text.
+interface Props {
+	title: string;
+	headings: { depth: number; slug: string; text: string }[];
+}
+
+interface Section {
+	slug: string;
+	text: string;
+	subs: { slug: string; text: string }[];
+}
+
+const sections: Section[] = [];
+const { title, headings } = Astro.props;
+for (const { depth, slug, text } of headings) {
+	if (depth === 2) sections.push({ slug, text, subs: [] });
+	else if (depth === 3 && sections.length) sections[sections.length - 1].subs.push({ slug, text });
+}
+---
+
+{sections.length > 1 && (
+	<div class="toc-rail">
+		<nav class="toc" aria-label="On this page">
+			<button class="toc-toggle" type="button" aria-expanded="false" aria-controls="toc-list">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+				On this page
+			</button>
+			<p class="toc-label" aria-hidden="true">{title}</p>
+			<ul class="toc-list" id="toc-list">
+				{sections.map((section) => (
+					<li class="toc-section">
+						<div class="toc-row">
+							{section.subs.length > 0 && (
+								<button class="toc-fold" type="button" aria-expanded="true" aria-label={`Sub-headings of ${section.text}`}>
+									<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+								</button>
+							)}
+							<a class="toc-link" href={`#${section.slug}`}>{section.text}</a>
+						</div>
+						{section.subs.length > 0 && (
+							<ul class="toc-subs">
+								{section.subs.map((sub) => (
+									<li><a class="toc-link toc-sub" href={`#${sub.slug}`}>{sub.text}</a></li>
+								))}
+							</ul>
+						)}
+					</li>
+				))}
+			</ul>
+		</nav>
+		<script is:inline>
+			(function () {
+				var toc = document.querySelector('.toc');
+				if (!toc) return;
+				var toggle = toc.querySelector('.toc-toggle');
+				var list = toc.querySelector('.toc-list');
+				var items = Array.from(toc.querySelectorAll('.toc-link'), function (link) {
+					return { link: link, id: decodeURIComponent(link.hash.slice(1)) };
+				});
+				var current = null;
+				var clicked = null; // stays highlighted after a click, until the reader scrolls
+				var queued = false;
+
+				function setOpen(open) {
+					toc.classList.toggle('is-open', open);
+					toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+				}
+				toggle.addEventListener('click', function () { setOpen(!toc.classList.contains('is-open')); });
+				list.addEventListener('click', function (e) {
+					var fold = e.target.closest('.toc-fold');
+					if (fold) {
+						var folded = fold.closest('.toc-section').classList.toggle('is-folded');
+						fold.setAttribute('aria-expanded', folded ? 'false' : 'true');
+						current = undefined; // re-highlight: a folded section stands in for its sub-headings
+						queue();
+						return;
+					}
+					var link = e.target.closest('a');
+					if (!link) return;
+					clicked = items.find(function (item) { return item.link === link; }) || null;
+					setOpen(false);
+					queue();
+					// Scroll there without adding a history entry, so Back leaves the page
+					// instead of stepping through every heading that was clicked
+					var heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+					if (!heading || e.ctrlKey || e.metaKey || e.shiftKey) return;
+					e.preventDefault();
+					history.replaceState(history.state, '', link.hash);
+					heading.scrollIntoView();
+					heading.tabIndex = -1; // keyboard: Tab continues from the heading, like a normal link
+					heading.focus({ preventScroll: true });
+				});
+				['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function (type) {
+					window.addEventListener(type, function () { clicked = null; }, { passive: true });
+				});
+
+				// The current heading is the last one above the top quarter of the window
+				function update() {
+					queued = false;
+					var line = window.innerHeight * 0.25;
+					var next = null;
+					items.forEach(function (item) {
+						var heading = document.getElementById(item.id); // null until that part of the page has loaded
+						if (heading && heading.getBoundingClientRect().top <= line) next = item;
+					});
+					// The last sections can be too short to ever reach that line
+					if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) next = items[items.length - 1];
+					if (clicked) next = clicked;
+					var folded = next && next.link.closest('.toc-subs') && next.link.closest('.is-folded');
+					if (folded) {
+						var parent = folded.querySelector('.toc-link');
+						next = items.find(function (item) { return item.link === parent; });
+					}
+					if (next === current) return;
+					current = next;
+					items.forEach(function (item) {
+						item.link.classList.toggle('is-active', item === current);
+						if (item === current) item.link.setAttribute('aria-current', 'location');
+						else item.link.removeAttribute('aria-current');
+					});
+					if (!current) return;
+					// Long lists scroll inside the sidebar, never the page
+					var box = list.getBoundingClientRect();
+					var link = current.link.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						list.scrollTop += link.top - box.top - box.height / 2 + link.height / 2;
+					}
+				}
+
+				function queue() {
+					if (queued) return;
+					queued = true;
+					requestAnimationFrame(update);
+				}
+
+				window.addEventListener('scroll', queue, { passive: true });
+				window.addEventListener('resize', queue);
+				document.addEventListener('DOMContentLoaded', queue);
+			})();
+		</script>
+	</div>
+)}
+
+<style>
+	.toc-rail {
+		margin-bottom: 2rem;
+	}
+
+	.toc {
+		display: flex;
+		flex-direction: column;
+		border-radius: 14px;
+		background: rgba(15, 23, 42, 0.45);
+		border: 1px solid rgba(148, 163, 184, 0.15);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		overflow: hidden;
+	}
+
+	.toc-toggle {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		padding: 0.75rem 1rem;
+		border: none;
+		background: none;
+		color: #e2e8f0;
+		font: inherit;
+		font-size: 1rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.toc-toggle svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.toc-label {
+		display: none;
+	}
+
+	/* .toc in front: these have to win over the page's own ul styles */
+	.toc .toc-list {
+		display: none;
+		margin: 0;
+		padding: 0.5rem 0.5rem 0.75rem;
+		border-top: 1px solid rgba(148, 163, 184, 0.12);
+		list-style: none;
+		max-height: 60vh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+	}
+
+	.toc.is-open .toc-list {
+		display: block;
+	}
+
+	.toc .toc-subs {
+		margin: 0 0 0.35rem;
+		padding: 0 0 0 1.85rem;
+		list-style: none;
+	}
+
+	/* Fold arrow left of the section title; titles without one keep the same indent */
+	.toc-row {
+		position: relative;
+		padding-left: 1.25rem;
+	}
+
+	.toc-fold {
+		position: absolute;
+		left: 0;
+		top: 0.2rem;
+		display: grid;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.5rem;
+		padding: 0;
+		border: none;
+		border-radius: 6px;
+		background: none;
+		color: #64748b;
+		cursor: pointer;
+		transition: color 0.12s, background 0.12s;
+	}
+
+	.toc-fold:hover {
+		color: #f1f5f9;
+		background: rgba(148, 163, 184, 0.08);
+	}
+
+	.toc-fold svg {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transform: rotate(90deg);
+		transition: transform 0.15s;
+	}
+
+	.is-folded .toc-fold svg {
+		transform: none;
+	}
+
+	.toc .is-folded .toc-subs {
+		display: none;
+	}
+
+	.toc-link {
+		display: block;
+		padding: 0.35rem 0.5rem;
+		border-radius: 6px;
+		color: #cbd5e1;
+		font-size: 0.9rem;
+		font-weight: 600;
+		line-height: 1.35;
+		text-decoration: none;
+		transition: color 0.12s, background 0.12s, border-color 0.12s;
+	}
+
+	.toc-sub {
+		border-left: 2px solid rgba(148, 163, 184, 0.12);
+		border-radius: 0;
+		color: #94a3b8;
+		font-size: 0.85rem;
+		font-weight: 400;
+	}
+
+	.toc-link:hover {
+		color: #f1f5f9;
+		background: rgba(148, 163, 184, 0.08);
+	}
+
+	.toc-link.is-active {
+		color: var(--accent-hover);
+		border-left-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
+	}
+
+	@media (min-width: 80rem) {
+		/* As tall as the article, so the sticky sidebar can follow all the way down.
+		   6.5rem: <Wide> media sticks out 5rem past the text, plus a gap */
+		.toc-rail {
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			right: calc(100% + 6.5rem);
+			width: min(15rem, calc(50vw - 28.5rem));
+			margin: 0;
+		}
+
+		.toc {
+			position: sticky;
+			top: 1.5rem;
+			max-height: calc(100vh - 3rem);
+		}
+
+		.toc-toggle {
+			display: none;
+		}
+
+		.toc .toc-label {
+			display: block;
+			margin: 0;
+			padding: 0.85rem 1.1rem 0.25rem;
+			color: var(--accent);
+			font-size: 0.72rem;
+			font-weight: 700;
+			letter-spacing: 0.12em;
+			line-height: 1.5;
+			text-transform: uppercase;
+		}
+
+		.toc .toc-list {
+			display: block;
+			max-height: none;
+			min-height: 0;
+			border-top: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.toc-link,
+		.toc-fold,
+		.toc-fold svg {
+			transition: none;
+		}
+	}
+</style>
