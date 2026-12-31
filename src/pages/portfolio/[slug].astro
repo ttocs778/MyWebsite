@@ -119,13 +119,13 @@ const bannerStyle = bannerPosition ? `object-position: ${bannerPosition}` : unde
 			width: var(--banner-width);
 			/* Negative: pulls the banner out of the text column to the window edges */
 			margin-left: calc((100% - var(--banner-width)) / 2);
-			/* Cancel Layout's 4rem top padding so the image starts at the window top */
-			margin-top: -4rem;
+			/* Cancel Layout's top padding so the image starts at the window top */
+			margin-top: calc(-1 * var(--page-top));
 			min-height: clamp(22rem, 30vw, 34rem);
 			box-sizing: border-box;
 			/* Top padding clears Layout's offset; inline padding = how far the banner
 			   sticks out past the text column, so the text lines up with the body below */
-			padding: 4rem max(1.5rem, calc((var(--banner-width) - 100%) / 2)) 3rem;
+			padding: var(--page-top) max(1.5rem, calc((var(--banner-width) - 100%) / 2)) 3rem;
 			isolation: isolate;
 		}
 

@@ -214,6 +214,14 @@ const linkProps = (slug: string) => ({
 			overflow: hidden;
 		}
 
+		/* Up to this width the centred top nav (Layout) would cover the search box */
+		@media (max-width: 100rem) {
+			.notes-sidebar {
+				top: 4rem;
+				max-height: calc(100vh - 5.5rem);
+			}
+		}
+
 		.notes-nav-panel {
 			display: flex;
 			flex-direction: column;

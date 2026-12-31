@@ -8,6 +8,15 @@ const { title = 'Scott Tang', showVideoBackground = false, videoSrc = '', showFo
 // the footer is never narrower than 42rem: below that, back / nav / social no longer fit on one row
 const footerWidth = parseFloat(textWidth) < 42 ? "42rem" : textWidth;
 const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html';
+
+// Site sections, shown in the top nav and again in the footer. `icon` is the inside of a 24x24 stroke SVG.
+const navLinks = [
+	{ href: '/', label: 'Home', icon: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+	{ href: '/portfolio', label: 'Portfolio', icon: '<path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999"/><path d="M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024"/><path d="M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069"/><path d="M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z"/>' },
+	{ href: '/notes', label: 'Notes', icon: '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>' },
+	{ href: '/about', label: 'About', icon: '<path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M15 12h.01"/><path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/><path d="M9 12h.01"/>' },
+];
+const inSection = (href) => href !== '/' && (Astro.url.pathname === href || Astro.url.pathname.startsWith(`${href}/`));
 ---
 
 <!doctype html>
@@ -56,6 +65,18 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 		) : (
 			<div class="pixel-bg" transition:persist="site-bg"></div>
 		)}
+		{!isHome && (
+			<nav class="top-nav" aria-label="Main navigation">
+				<div class="top-nav-links">
+					{navLinks.map(({ href, label, icon }) => (
+						<a href={href} class:list={['footer-nav-link', inSection(href) && 'is-active']} aria-current={inSection(href) ? 'true' : undefined}>
+							<svg class="footer-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icon} />
+							<span class="footer-nav-label">{label}</span>
+						</a>
+					))}
+				</div>
+			</nav>
+		)}
 		<div class="page" class:list={[!isHome && 'page-no-header', !isHome && pixelTop && 'page-pixel-top', !isHome && 'page-pixel-bottom']}>
 			<main class="content">
 				<slot />
@@ -69,22 +90,12 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 							<span class="footer-nav-label">Top</span>
 						</a>
 						<nav class="footer-nav-row" aria-label="Footer navigation">
-							<a href="/" class="footer-nav-link">
-								<svg class="footer-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-								<span class="footer-nav-label">Home</span>
-							</a>
-							<a href="/portfolio" class="footer-nav-link">
-								<svg class="footer-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999"/><path d="M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024"/><path d="M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069"/><path d="M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z"/></svg>
-								<span class="footer-nav-label">Portfolio</span>
-							</a>
-							<a href="/notes" class="footer-nav-link">
-								<svg class="footer-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
-								<span class="footer-nav-label">Notes</span>
-							</a>
-							<a href="/about" class="footer-nav-link">
-								<svg class="footer-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M15 12h.01"/><path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/><path d="M9 12h.01"/></svg>
-								<span class="footer-nav-label">About</span>
-							</a>
+							{navLinks.map(({ href, label, icon }) => (
+								<a href={href} class="footer-nav-link">
+									<svg class="footer-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icon} />
+									<span class="footer-nav-label">{label}</span>
+								</a>
+							))}
 						</nav>
 						<div class="footer-contact-row">
 							<a href="https://www.instagram.com/ruiscott_39/" target="_blank" rel="noopener noreferrer" class="footer-link-icon" aria-label="Instagram">
@@ -115,6 +126,121 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 					if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
 					window.scrollTo(0, 0);
 				}, true);
+			}
+		</script>
+
+		<script is:inline>
+			// Top nav. At the top it is part of the page and scrolls away with it. Further down it is
+			// a floating pill in the same spot: it slides in on scrolling up and leaves on scrolling
+			// down, after 2.5 seconds unused, or once the footer (with the same links) is on screen.
+			// Bound once and looked up every time, because /notes swaps the page without a reload.
+			if (!window.__topNavInit) {
+				window.__topNavInit = true;
+				(function () {
+					var IN_PAGE = 120; // px: above this scroll position the in-page nav is still visible
+					var turn, last, shown, spent, movedAt;
+					var jumping = false; // scrolling to a heading: keep the pill from covering it
+					var queued = false;
+					var timer = 0;
+					var sliding = false;
+					var dimTimer = 0;
+
+					// Left alone at the top, the nav fades back a little; scrolling or hovering brings it back
+					function brighten(nav) {
+						nav.classList.remove('is-dim');
+						clearTimeout(dimTimer);
+						dimTimer = setTimeout(function () {
+							if (!nav.classList.contains('is-floating')) nav.classList.add('is-dim');
+						}, 2500);
+					}
+
+					function reset() {
+						turn = last = Math.max(0, window.scrollY); // turn: where this scroll direction started
+						shown = false;
+						spent = false; // timed out; needs a new scroll gesture to come back
+						movedAt = 0;
+						clearTimeout(timer);
+					}
+
+					// Counts from when the pill appears, even if the reader keeps scrolling up
+					function startTimer() {
+						clearTimeout(timer);
+						timer = setTimeout(function () {
+							var nav = document.querySelector('.top-nav');
+							if (nav && (nav.matches(':hover') || nav.contains(document.activeElement))) return startTimer();
+							if (last < IN_PAGE) return startTimer(); // about to become the in-page nav anyway
+							shown = false;
+							spent = true;
+							update();
+						}, 2500);
+					}
+
+					function update() {
+						queued = false;
+						var nav = document.querySelector('.top-nav');
+						if (!nav) return;
+						brighten(nav);
+						var y = Math.max(0, window.scrollY); // iOS overscroll goes negative
+						if (y !== last) {
+							var now = performance.now();
+							var paused = now - movedAt > 1000;
+							if (paused || (y - last) * (last - turn) < 0) turn = last;
+							if (paused || y > last) spent = false;
+							movedAt = now;
+							last = y;
+						}
+						var wasShown = shown;
+						if (y - turn > 10 || jumping) shown = false;
+						else if (!shown && !spent && turn - y > 80 && y >= IN_PAGE) {
+							shown = true;
+							startTimer();
+						}
+
+						var floating = nav.classList.contains('is-floating');
+						// Dismissed this close to the top: let the pill slide out instead of swapping
+						if (y === 0 || y >= IN_PAGE) sliding = false;
+						else if (wasShown && !shown) sliding = true;
+						if (y === 0 || (!shown && !sliding && y < IN_PAGE)) {
+							// Both spots line up at 0, and the pill is off screen otherwise: no visible jump
+							shown = false;
+							nav.classList.remove('is-floating', 'is-hidden');
+							return;
+						}
+						var footer = document.querySelector('.site-footer');
+						var atFooter = footer && footer.getBoundingClientRect().top < window.innerHeight;
+						if (!floating) nav.style.transition = 'none'; // already off screen: don't animate leaving
+						nav.classList.add('is-floating');
+						nav.classList.toggle('is-hidden', !shown || atFooter);
+						if (!floating) {
+							nav.getBoundingClientRect();
+							nav.style.transition = '';
+						}
+					}
+
+					function queue() {
+						if (queued) return;
+						queued = true;
+						requestAnimationFrame(update);
+					}
+
+					window.addEventListener('scroll', queue, { passive: true });
+					window.addEventListener('resize', queue);
+					document.addEventListener('astro:after-swap', function () { jumping = false; reset(); update(); });
+					document.addEventListener('click', function (e) {
+						if (!e.target.closest || !e.target.closest('a[href^="#"]')) return;
+						jumping = true;
+						queue();
+					}, true);
+					['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function (type) {
+						window.addEventListener(type, function () {
+							if (!jumping) return;
+							jumping = false;
+							reset();
+						}, { passive: true });
+					});
+					reset();
+					update();
+				})();
 			}
 		</script>
 
@@ -187,6 +313,16 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 		--pixel-size: 32px;
 		/* Width of centered page columns; pages cap it with min(NNrem, var(--fluid-width)). Full width on mobile. */
 		--fluid-width: calc(0.65 * (100vw - 3.5rem));
+		/* Space above the content of inner pages, and extra space above the top nav. Big windows get more, so the nav isn't stuck to the edge far from the title */
+		--page-top: 4rem;
+		--nav-rest: 0rem;
+	}
+
+	@media (min-width: 100rem) {
+		:root {
+			--page-top: 6.5rem;
+			--nav-rest: 2rem;
+		}
 	}
 
 	*,
@@ -473,8 +609,7 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 	}
 
 	.page.page-no-header {
-		/* Same vertical start as head bar (top: 4rem) */
-		padding-top: 4rem;
+		padding-top: var(--page-top);
 	}
 
 	.site-footer {
@@ -602,6 +737,110 @@ const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html
 		stroke-width: 2;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+
+	/* Same links at the top of every inner page; see the script above for when it shows */
+	.top-nav {
+		position: absolute;
+		top: calc(0.75rem + var(--nav-rest));
+		left: 0;
+		right: 0;
+		z-index: 50;
+		display: flex;
+		justify-content: center;
+		pointer-events: none; /* only the links themselves take clicks */
+		/* slide only, no fade: while a parent is see-through the browser skips the glass blur,
+		   and it popped in at the end of the animation */
+	}
+
+	.top-nav.is-floating {
+		position: fixed;
+		transition: transform 0.25s ease;
+		will-change: transform;
+	}
+
+	.top-nav-links {
+		position: relative;
+		display: flex;
+		align-items: center;
+		padding: 0.3rem 0.7rem;
+		pointer-events: auto;
+		text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+	}
+
+	.top-nav .footer-nav-link {
+		font-size: 0.86rem;
+		letter-spacing: 0.14em;
+	}
+
+	.top-nav .footer-nav-link.is-active {
+		color: var(--accent-hover);
+	}
+
+	/* only where there is a pointer to bring it back by hovering */
+	@media (hover: hover) {
+		.top-nav-links {
+			transition: opacity 0.3s ease;
+		}
+
+		.top-nav.is-dim:not(:hover, :focus-within) .top-nav-links {
+			opacity: 0.5;
+			transition-duration: 1s;
+		}
+	}
+
+	/* barely-there glass: the blur, not the tint, keeps the links readable over text.
+	   Its own layer, always drawn, so it can fade in and out in one piece */
+	.top-nav-links::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border: 1px solid rgba(148, 163, 184, 0.08);
+		border-radius: 999px;
+		background: rgba(15, 23, 42, 0.28);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
+		opacity: 0;
+		transition: opacity 0.3s ease;
+	}
+
+	.top-nav.is-floating .top-nav-links::before {
+		opacity: 1;
+	}
+
+	.top-nav.is-hidden:not(:focus-within) {
+		transform: translateY(calc(-4rem - var(--nav-rest)));
+	}
+
+	.top-nav.is-hidden:not(:focus-within) .top-nav-links {
+		pointer-events: none;
+	}
+
+	@media (max-width: 640px) {
+		.top-nav-links {
+			padding: 0.3rem 0.35rem;
+		}
+
+		.top-nav .footer-nav-link {
+			font-size: 0.75rem;
+			letter-spacing: 0.06em;
+			padding: 0.6em 0.55em;
+		}
+	}
+
+	@media (max-width: 360px) {
+		.top-nav .footer-nav-icon {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.top-nav.is-floating,
+		.top-nav .top-nav-links,
+		.top-nav-links::before {
+			transition: none;
+		}
 	}
 
 	/* styled like the nav links (footer-nav-link), pinned to the left of its column */
