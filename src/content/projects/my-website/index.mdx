@@ -7,13 +7,13 @@ image: './cover-pixel.jpg'
 cardVideo: '/videos/my-website-card.mp4'
 ---
 
-## Why
+## Why I built it
 
 I wanted one place to show my projects properly. "Built a DX11 engine" on a resume doesn't say much, so here every project gets its own page with the details.
 
 I do graphics and games and knew basically nothing about web dev, so I learned by building this, with docs and AI helping along the way. I went with Astro because it's light and easy to pick up: it outputs plain HTML, and JavaScript only shows up where I actually need it.
 
-## What's here
+## Site structure
 
 - **Home**: who I am.
 - **Portfolio**: one MDX file per project, with its images in the same folder.
@@ -31,7 +31,7 @@ const projects = new Map(
 
 Every page is prebuilt at deploy time. The one exception is the gaming widget.
 
-## Recently played
+## Live gaming widgets
 
 The About page shows my latest Steam and PlayStation game. Mainly so I can find people to play with lol.
 
@@ -75,7 +75,7 @@ On the page, one function handles both platforms. Each platform just passes its 
 
 **Battle.net** has no API, so that panel is hard-coded. Yes, the 600 hours of Overwatch are real.
 
-## Click to zoom
+## Image zoom
 
 Click an image to see it bigger.
 
@@ -100,7 +100,7 @@ A few details:
 - Card thumbnails and banners are excluded by selector, and any other image can opt out with `data-no-zoom`.
 - It's desktop only. It checks `matchMedia('(pointer: coarse)')` and skips touch screens, since pinch zoom already does this job better.
 
-## One width to line things up
+## Shared page width
 
 Pages have different column widths: text is 42–50rem, notes are wider, and banners are full width. I wanted them to line up and scale together instead of each page doing its own math. So there's one variable:
 
@@ -125,7 +125,7 @@ The project banners (like the one at the top of this page) break out to `100vw`.
 
 Once I started writing the board game pages, a plain column of text and images got boring fast. So the project pages got a bunch of upgrades.
 
-### The banner
+### Full-width banner
 
 The cover image runs across the whole window, Steam style, with the title and description sitting on the left.
 
@@ -148,7 +148,7 @@ Not every cover works as a banner though. The Lucky Duckies key art is tall, so 
   ![The Lucky Duckies project page: tall key art on the right fading into the dark page, with the title and a Play on Steam button on the left](./banner-ld.jpg)
 </Wide>
 
-### Videos on the cards
+### Card videos
 
 A cover image is fine, but a few seconds of gameplay says more. So a card can set `cardVideo`, a small muted loop (640x360, about 1 MB) that plays instead of the image. The image becomes its poster, so nothing looks empty while it loads. With a dozen cards on one page, I didn't want them all playing at once, so each one only plays while it's on screen:
 
@@ -194,7 +194,7 @@ Then a friend sent me screenshots where every clip was just a black box. It look
 video.play().catch(() => { video.controls = true; });
 ```
 
-### Buttons and credits
+### Link buttons and credits
 
 Links like Print & Play, GitHub or a video go in the frontmatter, and show up as buttons under the banner description:
 
@@ -211,11 +211,11 @@ teamLabel: 'Fellow wizards'
   ![Small italic "Fellow wizards" label above three teammate names](./credits.jpg)
 </Figure>
 
-### Backwards quotes
+### Backwards quotes bug
 
 One bug I didn't see coming: some quotes on the page came out backwards. Markdown turns straight quotes `"` into curly ones, “ and ”, and it decides left or right by looking at the characters around them. That works fine for words. But the board game pages talk about “?” markers a lot, and with only a question mark inside, it guessed wrong and gave me ”?“. The fix was just typing the curly quotes myself in those spots, so there's nothing left to guess.
 
-## Playing in the browser
+## WebAssembly games
 
 My ITP 380 games are C++ and SDL2, so I compiled them to WebAssembly with Emscripten, and now you can play all nine of them on the [Play Them!](/play) page.
 
@@ -237,7 +237,7 @@ window.Module = {
 - The games are loud, and the C++ code has no volume setting. So I patched `AudioNode.connect`: anything that connects to the speakers goes through one gain node at 0.16 first, which sounds like about 40%.
 - The C++ games don't reset themselves after a game over, so the Restart button just reloads the page lol.
 
-## Font flash
+## Font loading
 
 Pages used to load in a system font and then jump to the real one. The two fonts have different widths, so the whole layout shifted, like the page zoomed out for a split second.
 
@@ -259,7 +259,7 @@ import atkinsonLatin from '@fontsource-variable/atkinson-hyperlegible-next/files
 
 The trade-off: on a slow connection, text stays invisible for a moment (browsers cap it at about 3 seconds). It's worth it here because the font is small. It's split by `unicode-range` into a ~34 KB Latin file and a ~19 KB extended file, and the second one only downloads if a page actually uses those characters.
 
-## Home page background
+## WebGL home background
 
 The home page background is a montage of my projects, but the video itself is never shown. It's a hidden `<video>` that gets uploaded to WebGL2 as a texture every frame. The screen is a grid of cells (about 20,000 on a 1080p screen), each one drawn as a single point, so the whole grid is one draw call. Each cell samples the video at its spot, gets cut down to one of 8 brightness levels, and picks its color from a palette built from the site's accent color. So whatever the clip looks like, it comes out as pixels in the site's colors.
 
@@ -275,7 +275,7 @@ float aB = dot(textureLod(uLive, vec2(0.5), 12.0).rgb, LUMA);   // whole-frame a
 
 Your mouse leaves a short trail of brighter cells, and the "Tune background" button in the corner opens the sliders I used to pick the defaults. With reduced motion on, or without WebGL2, you just get a static gradient and the video never downloads.
 
-## Color
+## Accent color
 
 Honestly the hardest part. Code at least throws errors. Color just looks wrong and doesn't tell you why. I tried a lot of combos (coral was a disaster) and landed on periwinkle, `#8b9cff`. Links, tags and hover states all read from one `--accent` variable, so the next time I change my mind it's a one-line fix.
 

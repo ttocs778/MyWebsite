@@ -109,7 +109,6 @@ Draining (0.2/s) is twice as fast as capturing (0.1/s). A capture takes 10 secon
 
 ### Counting living players
 
-{/* ❓ Scott: confirm this is why you moved from overlap events to recounting every frame */}
 My first idea was to count players with overlap begin/end events, but it breaks when someone dies inside the circle, because they never "leave" it. So the point recounts every frame on the server, and skips anyone who's ragdolling, since in this template ragdoll means dead.
 
 ```cpp title="CapturePoint.cpp"

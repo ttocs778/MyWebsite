@@ -25,7 +25,7 @@ This project is the USC's TAC 380 class project. It contains 9 different remake 
   <Video src={trailer} wide controls />
 </Wide>
 
-## One template for every game
+## Actor-Component system
 
 All nine games run on the same little engine, and it gets a bit bigger with every game. SDL2 does the window, the input and the 2D drawing, and later an OpenGL renderer for the 3D ones. The key structure is classic Actor-Component system.
 
@@ -67,7 +67,7 @@ T* GetComponent() const
 
 This is why the later games went way faster. In Mario, the Goomba walks with `GoombaMove`, which is just a `MoveComponent` subclass. And by Portal, the player, the turrets and the energy pellets are all actors made from the same pieces.
 
-## Collision: push out along the smallest overlap
+## AABB collision
 
 In Frogger and Mario, things can't sink into each other. All the hitboxes are axis-aligned boxes, and when two of them overlap, `GetMinOverlap` figures out which side you overlap the least, and how far you need to move back so the two boxes are just touching.
 
@@ -115,7 +115,7 @@ Goombas use the same check. If you land on one from the top, you stomp it. I als
   <Video src={marioClip} />
 </Figure>
 
-## Pac-Man: no path finding
+## Pac-Man: ghost AI
 
 In pac-man, the ghosts don't actually do path finding. The maze is a graph of path nodes, and at every node a ghost just goes to the neighbor closest to its target in a straight line, no turning around. Greedy and kinda dumb, arcade game huh.
 
@@ -137,7 +137,7 @@ Eat a power pellet make all of them get frightened and just wander randomly. In 
 
 `AudioSystem` was built in Pac-Man, and every game after uses it. When all of `SDL_Mixer`'s channels are busy and a new sound comes in, it cuts the oldest sound that isn't looping, so the background music pretty much never gets cut.
 
-## Zelda: A*
+## Zelda: A* pathfinding
 
 Each soldier in Zelda patrols between two cells from the level file. A `PathFinder` turns the tile map into a grid of nodes, and each node knows which neighbors you can walk to. When a soldier gets to the end of its path, it asks for a new path back to where it started, it returns and just walks back and forth forever.
 
@@ -280,7 +280,7 @@ else
 }
 ```
 
-### The portal transform function
+### Portal transformation
 
 The most important function in the whole game is `GetPortalOutVector`. You give it something in world space, a position or a direction, and it tells you where that ends up on the other side. First it moves the vector into the entry portal's local space with the inverse of its world transform. Then it spins it 180 degrees around the up axis. At last it goes back to world space with the exit portal's transform. w = 1 is for a point and w = 0 is for a direction, so directions don't get moved by the translation part (the usual homogeneous coordinates trick).
 
@@ -341,7 +341,7 @@ for (auto actor : copy)
 
 For that to work, the level has to start exactly the same way every time, so before playback I reset the player's position, rotation and camera pitch. If anything is even a little off, the recorded run drifts and you walk into a wall lol.
 
-## Fun dev things
+## Browser porting bugs
 
 I put all of these in the browser with Emscripten, and it mostly just worked. And I found soldiers in Zelda just stood there. Turns out the map files had Windows line endings, and in the browser `std::getline` keeps the `\r`. So `"True\r"` never matched `"True"`, and every single tile was unwalkable. 
 
